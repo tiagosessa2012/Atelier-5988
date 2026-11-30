@@ -1,8 +1,15 @@
-import {} from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { Project, Summary } from '../../shared/projects';
 
-/**
- * Define your database schema here, then apply it with `bun run db:push`
- * (from packages/web). Re-export any generated schema from this file
- * (e.g. Better Auth's auth-schema.ts) so drizzle generates complete migrations.
- * Table patterns and conventions: skills/app/references/api.md
- */
+export const projects = sqliteTable('atelier_project', {
+  slug: text().primaryKey(),
+  position: integer().notNull(),
+  revision: integer().notNull(),
+  updatedAt: integer('updated_at').notNull(),
+  pending: integer({mode:'boolean'}).notNull(),
+  draft: text({mode:'json'}).$type<Project>().notNull(),
+  published: text({mode:'json'}).$type<Project>(),
+  summary: text({mode:'json'}).$type<Summary>(),
+});
+
+export * from "./auth-schema";
