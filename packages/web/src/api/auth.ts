@@ -22,6 +22,10 @@ export const auth = betterAuth({
   baseURL: website.origin,
   database: drizzleAdapter(db, { provider: 'sqlite' }),
   emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: true, minPasswordLength: 12 },
+  socialProviders: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: 'select_account' } }
+    : {},
+  account: { accountLinking: { enabled: true, trustedProviders: ['google'] } },
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: [website.origin, 'https://atelierdelleverdure.it', 'https://www.atelierdelleverdure.it', ...getPreviewOrigins()],
   advanced: { cookiePrefix: 'atelier', useSecureCookies: true },
