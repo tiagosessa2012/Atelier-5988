@@ -10,7 +10,13 @@ const website = new URL(process.env.WEBSITE_URL?.trim() || 'https://atelierdelle
 // The preview proxy forwards the browser Origin as this sandbox’s exact port origin.
 function getPreviewOrigins() {
   if (process.env.NODE_ENV !== 'development') return [];
-  const { website: port } = createRequire(import.meta.url)('../../../../__ports.cjs') as { website: number };
+  let port: number;
+  try {
+    ({ website: port } = createRequire(import.meta.url)('../../../../__ports.cjs') as { website: number });
+  } catch {
+    // __ports.cjs only exists in the sandbox; bundled/serverless builds don't ship it.
+    return [];
+  }
   const sandbox = process.env.E2B_SANDBOX_ID ?? '';
   return [
     `http://localhost:${port}`, `http://127.0.0.1:${port}`,
