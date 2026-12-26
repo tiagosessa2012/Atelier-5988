@@ -26,17 +26,15 @@ function Pill({published,pending}:{published:boolean;pending:boolean}){
 }
 function Login(){
   const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(()=>sessionStorage.getItem('atelier-login-error')??'');
+  const [error,setError]=useState(()=>new URLSearchParams(window.location.search).has('error')||new URLSearchParams(window.location.search).get('login')==='error'?'Accesso Google non riuscito: usa l’account autorizzato oppure email e password.':'');
   const [show,setShow]=useState(false);
-  useEffect(()=>{sessionStorage.removeItem('atelier-login-error')},[]);
+  useEffect(()=>{if(window.location.search)history.replaceState(null,'','/admin')},[]);
   async function google(){
-    setBusy(true);setError('');sessionStorage.setItem('atelier-login','1');
+    setBusy(true);setError('');
     try {
-      const res=await authClient.managedAuth.signIn({provider:'google'});
-      if(res.error){sessionStorage.removeItem('atelier-login');if(res.error.code!=='POPUP_CLOSED')setError('Non è stato possibile accedere con Google. Riprova aprendo /admin in una scheda.');}
-      if(res.data)sessionStorage.removeItem('atelier-login');
-    } catch {setError('Accesso non riuscito. Riprova.');}
-    finally {setBusy(false);}
+      const res=await authClient.signIn.social({provider:'google',callbackURL:'/admin',errorCallbackURL:'/admin?login=error'});
+      if(res.error){setError(res.error.code==='PROVIDER_NOT_FOUND'?'Accesso con Google non ancora configurato. Usa email e password.':'Non è stato possibile accedere con Google. Riprova.');setBusy(false);}
+    } catch {setError('Accesso non riuscito. Riprova.');setBusy(false);}
   }
   async function login(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setError('');

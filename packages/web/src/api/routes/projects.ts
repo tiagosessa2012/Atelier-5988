@@ -5,8 +5,9 @@ import { categories, type Project } from '../../shared/projects';
 import { base } from '../__core/app';
 import { auth } from '../auth';
 import { admin } from '../middleware/admin';
-import { db } from '../database';
+import { db, hasDatabase } from '../database';
 import { projects } from '../database/schema';
+import { catalogProjects } from '../lib/catalog';
 import { imagePaths, plainHtml, projectFacts, summarize } from '../lib/projects';
 import { confirmAsset, getPreview, imageMimes, localMedia, maxImageSize, mediaKey, signUpload } from '../lib/project-media';
 
@@ -28,8 +29,14 @@ function safePaths(project:Project, previous?:Project) {
 const bySlug = async (s:string) => (await db.select().from(projects).where(eq(projects.slug,s)).limit(1))[0];
 
 export const publicProjects = {
-  list: base.handler(async () => (await db.select({summary:projects.summary}).from(projects).where(isNotNull(projects.summary)).orderBy(asc(projects.position),asc(projects.slug))).flatMap(x=>x.summary?[x.summary]:[])),
-  detail: base.input(projectKey).handler(async ({input})=> (await db.select({published:projects.published}).from(projects).where(and(eq(projects.slug,input.slug),isNotNull(projects.published))).limit(1))[0]?.published ?? null),
+  list: base.handler(async () => {
+    if(!hasDatabase) return catalogProjects.map(summarize);
+    return (await db.select({summary:projects.summary}).from(projects).where(isNotNull(projects.summary)).orderBy(asc(projects.position),asc(projects.slug))).flatMap(x=>x.summary?[x.summary]:[]);
+  }),
+  detail: base.input(projectKey).handler(async ({input})=>{
+    if(!hasDatabase) return catalogProjects.find(p=>p.slug===input.slug) ?? null;
+    return (await db.select({published:projects.published}).from(projects).where(and(eq(projects.slug,input.slug),isNotNull(projects.published))).limit(1))[0]?.published ?? null;
+  }),
 };
 export const cms = {
   session: admin.handler(({context})=>({name:context.user.name, email:context.user.email})),
